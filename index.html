@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Countdown Timer</title>
+    
+    <style>
+        body {
+            font-family: sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: lightgray;
+            color: black;
+        }
+
+        .timer-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px gray;
+            text-align: center;
+            width: 350px; /* Adjusted width for more inputs */
+        }
+
+        h1 {
+            color: darkblue;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+            justify-content: space-around;
+        }
+
+        .time-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            justify-content: center;
+        }
+        
+        .time-input-group > div {
+            text-align: center;
+        }
+
+        input[type="number"] {
+            padding: 8px;
+            border: 1px solid gray;
+            border-radius: 4px;
+            width: 50px; /* Smaller width for time components */
+            text-align: center;
+        }
+
+        button {
+            padding: 10px 15px;
+            background-color: green;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: darkgreen;
+        }
+
+        .display {
+            font-size: 3em;
+            font-weight: bold;
+            color: darkred;
+            margin-bottom: 10px;
+        }
+
+        #message {
+            color: orange;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <main class="timer-container">
+        <h1>Advanced Countdown Timer</h1>
+
+        <div class="time-input-group">
+            <div>
+                <label for="hours">Hours</label>
+                <input type="number" id="hours" value="0" min="0">
+            </div>
+            <div>
+                <label for="minutes">Minutes</label>
+                <input type="number" id="minutes" value="0" min="0">
+            </div>
+            <div>
+                <label for="seconds">Seconds</label>
+                <input type="number" id="seconds" value="5" min="0">
+            </div>
+        </div>
+
+        <div class="input-group">
+            <button id="startButton">Start Timer</button>
+        </div>
+
+        <div id="countdownDisplay" class="display">00:00:00</div>
+
+        <p id="message"></p>
+    </main>
+
+    <script>
+        const startButton = document.getElementById('startButton');
+        const hoursInput = document.getElementById('hours');
+        const minutesInput = document.getElementById('minutes');
+        const secondsInput = document.getElementById('seconds');
+        const countdownDisplay = document.getElementById('countdownDisplay');
+        const messageElement = document.getElementById('message');
+
+        let countdownInterval;
+        const alertSound = new Audio('http://soundbible.com/mp3/Computer_Error_Alert-Audible-425804566.mp3'); 
+
+        function startTimer() {
+            clearInterval(countdownInterval);
+            messageElement.textContent = '';
+            
+            // 1. Get values and convert everything to total seconds
+            let inputHours = parseInt(hoursInput.value) || 0;
+            let inputMinutes = parseInt(minutesInput.value) || 0;
+            let inputSeconds = parseInt(secondsInput.value) || 0;
+
+            let totalSeconds = (inputHours * 3600) + (inputMinutes * 60) + inputSeconds;
+
+            if (totalSeconds <= 0) {
+                messageElement.textContent = 'Please enter a time greater than zero.';
+                return;
+            }
+
+            function updateDisplay(timeInSeconds) {
+                // 2. Convert total seconds back into H:M:S format for display
+                const hours = Math.floor(timeInSeconds / 3600);
+                const minutes = Math.floor((timeInSeconds % 3600) / 60);
+                const seconds = timeInSeconds % 60;
+                
+                // 3. Format with leading zeros
+                const displayHours = String(hours).padStart(2, '0');
+                const displayMinutes = String(minutes).padStart(2, '0');
+                const displaySeconds = String(seconds).padStart(2, '0');
+                
+                countdownDisplay.textContent = `${displayHours}:${displayMinutes}:${displaySeconds}`;
+            }
+
+            updateDisplay(totalSeconds);
+            startButton.disabled = true;
+
+            countdownInterval = setInterval(function() {
+                totalSeconds--;
+                
+                updateDisplay(totalSeconds);
+
+                if (totalSeconds <= 0) {
+                    clearInterval(countdownInterval);
+                    startButton.disabled = false;
+                    
+                    alertSound.play();
+                    
+                    showNotification();
+                    
+                    messageElement.textContent = 'TIME IS UP!';
+                }
+            }, 1000); 
+        }
+
+        function showNotification() {
+            if (!('Notification' in window)) {
+                messageElement.textContent = 'Your browser does not support desktop notification.';
+                return;
+            }
+            
+            if (Notification.permission === 'granted') {
+                new Notification('Timer finished!', {
+                    body: 'Your countdown has completed.',
+                    icon: 'https://img.icons8.com/color/48/000000/timer.png'
+                });
+            } else if (Notification.permission !== 'denied') {
+                Notification.requestPermission().then(permission => {
+                    if (permission === 'granted') {
+                        new Notification('Timer finished!', {
+                            body: 'Your countdown has completed.',
+                            icon: 'https://img.icons8.com/color/48/000000/timer.png'
+                        });
+                    } else {
+                        messageElement.textContent = 'Notification permission denied. Check your browser settings.';
+                    }
+                });
+            }
+        }
+
+        startButton.addEventListener('click', startTimer);
+    </script>
+</body>
+</html>
